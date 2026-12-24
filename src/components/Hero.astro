@@ -44,7 +44,16 @@ const o = site.opening;
     btn.classList.toggle('paused', v.paused);
     btn.setAttribute('aria-label', v.paused ? 'Play background video' : 'Pause background video');
   };
-  v.addEventListener('playing', () => { v.classList.add('on'); paint(); });
+  // On slow connections keep the still photo up until several seconds are loaded, so visitors never see it stutter
+  const reveal = () => {
+    if (v.classList.contains('on') || v.paused || !v.buffered.length) return;
+    const end = v.buffered.end(v.buffered.length - 1);
+    if (end - v.currentTime < 6 && end < v.duration - 0.2) return;
+    if (v.currentTime > 1 && v.buffered.start(0) < 0.1) v.currentTime = 0;
+    v.classList.add('on');
+  };
+  for (const e of ['playing', 'timeupdate', 'progress']) v.addEventListener(e, reveal);
+  v.addEventListener('playing', paint);
   v.addEventListener('pause', paint);
   hero.querySelector<HTMLElement>('.controls')!.hidden = false;
   btn.addEventListener('click', () => { wanted = v.paused; wanted ? play() : v.pause(); });
