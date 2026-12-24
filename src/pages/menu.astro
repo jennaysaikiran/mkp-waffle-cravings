@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import Drip from '../components/Drip.astro';
+import Pic from '../components/Pic.astro';
+import { menu, groups } from '../data/menu';
+import { site, links } from '../data/site';
+---
+<Base title="Menu | MKP's Waffle Cravings" description="Classic waffles, biscuit waffles, waffle sticks, sandwich waffles, dora cakes, waffle cakes, bowl cakes, mini pancakes and french fries in Khairatabad, Hyderabad.">
+  <section class="open">
+    <h1>The menu</h1>
+    <p>Ten things to crave, from the classic to the chocolate-soaked.</p>
+  </section>
+  <Drip />
+  {groups.map((g, gi) => (
+    <section class:list={['group', gi % 2 ? 'dark' : 'gold']} aria-labelledby={`g${gi}`}>
+      <div class="gh"><h2 id={`g${gi}`}>{g.name}</h2><p>{g.line}</p></div>
+      <ul class={`n${menu.filter((m) => m.group === g.name).length}`}>
+        {menu.filter((m) => m.group === g.name).map((m, i) => (
+          <li id={m.id}>
+            <Pic name={m.id} alt={m.name} sizes="(max-width: 759px) 92vw, 45vw" widths={[480, 800, 1080]} eager={gi === 0 && i < 2} />
+            <div><h3>{m.name}</h3>{m.price !== null && <b>₹{m.price}</b>}<p>{m.line}</p></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <section class="end">
+    <h2>Decided?</h2>
+    <div class="row">
+      <a class="btn" href={links.directions} target="_blank" rel="noopener">Get directions</a>
+      {site.whatsapp && <a class="btn quiet" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">Order on WhatsApp</a>}
+      <a class="btn quiet" href="/visit">Where we are</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .open { padding: clamp(150px, 17vw, 230px) var(--gutter) clamp(16px, 2vw, 30px); background: var(--cocoa); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 40px; }
+  h1 { font-size: clamp(4rem, 14vw, 13rem); line-height: .82; }
+  .open p { font-size: 1.25rem; max-width: 26ch; }
+  .group { padding: clamp(72px, 9vw, 140px) var(--gutter); }
+  .gold { background: linear-gradient(#ffbf55, var(--gold)); color: var(--cocoa); }
+  .gold:not(:nth-of-type(n+3)) { padding-top: clamp(150px, 20vw, 290px); }
+  .dark { background: var(--ribbon); }
+  .gh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 28px; margin-bottom: clamp(28px, 4vw, 56px); }
+  .gh p { font-size: 1.2rem; }
+  ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(28px, 3vw, 48px) clamp(16px, 2vw, 32px); margin: 0; padding: 0; list-style: none; }
+  li { grid-column: span 2; scroll-margin-top: 110px; }
+  .n5 li:nth-child(-n+2), .n2 li { grid-column: span 3; }
+  li :global(img) { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: clamp(16px, 2vw, 30px); }
+  .n5 li:nth-child(-n+2) :global(img), .n2 :global(img) { aspect-ratio: 5 / 4; }
+  li > div { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding-top: 18px; }
+  h3 { font-size: clamp(1.7rem, 2.6vw, 2.6rem); }
+  li b { font: 780 1.6rem/1.1 var(--display); }
+  li p { grid-column: 1 / -1; max-width: 40ch; }
+  li:target :global(img) { outline: 5px solid var(--cream); outline-offset: 5px; }
+  .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding: clamp(64px, 8vw, 120px) var(--gutter); }
+  @media (max-width: 759px) { li, .n5 li:nth-child(-n+2), .n2 li { grid-column: 1 / -1; } li :global(img) { aspect-ratio: 5 / 4; } }
+</style>

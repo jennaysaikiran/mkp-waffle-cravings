@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import Drip from '../components/Drip.astro';
+import Film from '../components/Film.astro';
+import Pic from '../components/Pic.astro';
+import { links } from '../data/site';
+const making = [
+  { img: 'scene-3', h: 'Pour', p: 'Batter goes on a hot iron, enough to reach every corner of the grid.', alt: 'Batter poured onto a round waffle iron' },
+  { img: 'scene-4', h: 'Press', p: 'The lid comes down, the steam comes out, and the edges turn crisp.', alt: 'A finished waffle lifted out in a cloud of steam' },
+  { img: 'scene-5', h: 'Drown', p: 'Chocolate runs into the pockets. That is what the pockets are for.', alt: 'Chocolate filling the pockets of a waffle' },
+  { img: 'scene-6', h: 'Hand over', p: 'Eat it hot. We will not judge the chocolate on your chin.', alt: 'A finished waffle offered on a plate' },
+];
+---
+<Base title="Our story | MKP's Waffle Cravings" description="A new waffle shop in Anand Nagar Colony, Khairatabad. How we pour, press and drown our waffles in chocolate." overlay>
+  <section class="open">
+    <Pic name="scene-6" alt="" eager />
+    <h1>Built around a waffle iron</h1>
+  </section>
+  <Drip />
+  <section class="intro">
+    <h2>A small shop with a big sweet tooth</h2>
+    <div>
+      <p>MKP's Waffle Cravings opened on 24 December 2026, the night before Christmas, in the Meeseva lane at Anand Nagar Colony.</p>
+      <p>The idea is simple. Make waffles people cross the road for: folded, stacked, sandwiched, put on a stick or turned into cake. Then add dora cakes, bowl cakes and mini pancakes, and a plate of fries for whoever says they only want something salty.</p>
+      <p>Our motto is on the sign. Dip, bite, enjoy.</p>
+    </div>
+  </section>
+  <section class="making" aria-label="How we make a waffle">
+    {making.map((m) => (
+      <figure><Pic name={m.img} alt={m.alt} sizes="(max-width: 759px) 100vw, 50vw" /><figcaption><h2>{m.h}</h2><p>{m.p}</p></figcaption></figure>
+    ))}
+  </section>
+  <Film />
+  <section class="end"><h2>Come hungry</h2><div class="row"><a class="btn" href={links.directions} target="_blank" rel="noopener">Get directions</a><a class="btn quiet" href="/menu">See the menu</a></div></section>
+</Base>
+
+<style>
+  .open { position: relative; display: grid; align-items: end; min-height: 88svh; padding: 160px var(--gutter) clamp(36px, 5vw, 70px); overflow: clip; }
+  .open :global(picture), .open :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+  .open::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--cocoa), rgb(43 20 11 / .1) 65%), linear-gradient(rgb(20 9 4 / .6), transparent 25%); }
+  h1 { position: relative; z-index: 1; font-size: clamp(3.2rem, 9.5vw, 9rem); line-height: .9; max-width: 8em; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 110px); padding: clamp(150px, 20vw, 290px) var(--gutter) clamp(72px, 9vw, 140px); background: linear-gradient(#ffbf55, var(--gold)); color: var(--cocoa); }
+  .intro p + p { margin-top: 1.1em; }
+  .intro p { font-size: clamp(1.1rem, 1.45vw, 1.35rem); }
+  .making { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  figure { position: relative; margin: 0; aspect-ratio: 16 / 11; overflow: clip; }
+  figure :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  figcaption { position: absolute; inset: auto 0 0; padding: 120px var(--gutter) clamp(24px, 3vw, 48px); background: linear-gradient(transparent, rgb(20 8 3 / .9)); }
+  figcaption p { margin-top: 10px; max-width: 38ch; }
+  .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding: clamp(64px, 8vw, 120px) var(--gutter); }
+  @media (max-width: 759px) { .intro, .making { grid-template-columns: minmax(0, 1fr); } figure { aspect-ratio: 4 / 5; } }
+</style>

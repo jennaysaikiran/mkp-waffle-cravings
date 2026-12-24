@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+import { site, links } from '../data/site';
+import { menu, groups } from '../data/menu';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Loader from '../components/Loader.astro';
+
+interface Props { title: string; description?: string; overlay?: boolean }
+const { title, description = site.description, overlay = false } = Astro.props;
+const abs = (p: string) => (Astro.site ? new URL(p, Astro.site).href : undefined);
+const { address: a, geo } = site;
+const priced = menu.filter((m) => m.price !== null);
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Restaurant',
+  name: site.name,
+  description: site.description,
+  servesCuisine: ['Waffles', 'Desserts'],
+  address: { '@type': 'PostalAddress', streetAddress: `${a.building}, ${a.area}`, addressLocality: a.city, addressRegion: a.region, postalCode: a.pin, addressCountry: 'IN' },
+  geo: { '@type': 'GeoCoordinates', latitude: geo.lat, longitude: geo.lng },
+  hasMap: links.directions,
+  url: abs('/'), image: abs('/og.jpg'), logo: abs('/icon-512.png'),
+  telephone: site.phone ?? undefined,
+  openingHours: site.hours ?? undefined,
+  hasMenu: {
+    '@type': 'Menu',
+    hasMenuSection: groups.map((g) => ({
+      '@type': 'MenuSection', name: g.name,
+      hasMenuItem: menu.filter((m) => m.group === g.name).map((m) => ({
+        '@type': 'MenuItem', name: m.name, description: m.line,
+        offers: priced.includes(m) ? { '@type': 'Offer', price: m.price, priceCurrency: 'INR' } : undefined,
+      })),
+    })),
+  },
+};
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#2b140b" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {Astro.site && <link rel="canonical" href={abs(Astro.url.pathname)} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {Astro.site && <meta property="og:image" content={abs('/og.jpg')} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
+  </head>
+  <body>
+    <Loader />
+    <a class="skip" href="#main">Skip to content</a>
+    <Header overlay={overlay} />
+    <main id="main"><slot /></main>
+    <Footer />
+  </body>
+</html>
+<style>
+  .skip { position: fixed; z-index: 99; top: 10px; left: 10px; padding: 12px 18px; border-radius: 10px; background: var(--cream); color: var(--cocoa); transform: translateY(-200%); }
+  .skip:focus { transform: none; }
+</style>

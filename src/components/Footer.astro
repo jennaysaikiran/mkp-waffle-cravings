@@ -1,0 +1,29 @@
+---
+import { site, links } from '../data/site';
+const a = site.address;
+---
+<footer>
+  <img src="/media/logo.webp" alt="MKP's Waffle Cravings. Dip, bite, enjoy." width="497" height="500" loading="lazy" />
+  <address>
+    {a.building}<br />{a.area}<br />{a.city} {a.pin}<br />{a.landmark}
+    <a href={links.directions} target="_blank" rel="noopener">Get directions</a>
+  </address>
+  <nav aria-label="Footer">
+    <a href="/menu">Menu</a><a href="/story">Our story</a><a href="/visit">Visit</a>
+    {site.phone && <a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a>}
+    {site.whatsapp && <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp</a>}
+    {site.instagram && <a href={site.instagram} target="_blank" rel="noopener">Instagram</a>}
+  </nav>
+  <small>© 2026 MKP's Waffle Cravings</small>
+</footer>
+<style>
+  footer { display: grid; grid-template-columns: auto 1fr auto; gap: 40px clamp(32px, 7vw, 120px); align-items: center; padding: clamp(56px, 7vw, 104px) var(--gutter) 32px; background: var(--night); }
+  img { width: clamp(180px, 21vw, 300px); }
+  address { font-size: 1.125rem; line-height: 1.7; }
+  address a { display: block; width: fit-content; margin-top: 10px; padding: 8px 0; color: var(--gold); font-weight: 700; }
+  nav { display: grid; }
+  nav a { padding: 9px 0; font: 780 1.6rem/1.15 var(--display); font-stretch: 78%; text-decoration: none; }
+  nav a:hover { color: var(--gold); }
+  small { grid-column: 1 / -1; color: #b9aea0; font-size: .9rem; }
+  @media (max-width: 759px) { footer { grid-template-columns: 1fr; justify-items: start; } }
+</style>

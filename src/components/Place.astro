@@ -1,0 +1,50 @@
+---
+import { site, links } from '../data/site';
+const a = site.address;
+const { heading = 'Find us', level = 2 } = Astro.props;
+const H = `h${level}` as 'h1' | 'h2';
+const full = [site.name, a.building, a.area, `${a.city} ${a.pin}`, a.landmark].join(', ');
+---
+<section class="place">
+  <div class="text">
+    <H>{heading}</H>
+    <address>
+      <strong>{a.building}</strong>
+      {a.area}<br />{a.city}<br />{a.region} {a.pin}
+    </address>
+    <ul>
+      <li>{a.landmark}</li>
+      {site.hours && <li>{site.hours}</li>}
+    </ul>
+    <div class="row">
+      <a class="btn" href={links.directions} target="_blank" rel="noopener">Get directions</a>
+      <button class="btn quiet" data-copy={full}>Copy address</button>
+      {site.phone && <a class="btn quiet" href={`tel:${site.phone.replace(/\s/g, '')}`}>Call us</a>}
+      {site.whatsapp && <a class="btn quiet" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp</a>}
+    </div>
+    <p class="sr" role="status"></p>
+  </div>
+  <iframe title="Map showing MKP's Waffle Cravings at Renuka Apartment, Anand Nagar Colony" src={links.embed} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const say = b.closest('.place')!.querySelector('[role=status]')!;
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Address copied'; }
+    catch { b.textContent = 'Could not copy'; }
+    say.textContent = b.textContent;
+    setTimeout(() => (b.textContent = 'Copy address'), 2200);
+  }));
+</script>
+
+<style>
+  .place { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--ribbon); }
+  .text { padding: clamp(64px, 9vw, 140px) clamp(24px, 4vw, 72px) clamp(64px, 9vw, 140px) var(--gutter); }
+  h1, h2 { font-size: clamp(2.8rem, 6.4vw, 6rem); }
+  address { margin: 28px 0 22px; font-size: 1.2rem; line-height: 1.6; }
+  strong { display: block; color: var(--gold); font: 780 1.7rem/1.25 var(--display); font-stretch: 78%; margin-bottom: 4px; }
+  ul { margin: 0 0 32px; padding: 0; list-style: none; }
+  li { padding: 12px 0; border-top: 1px solid rgb(255 243 220 / .22); }
+  iframe { width: 100%; height: 100%; min-height: 480px; border: 0; background: var(--cocoa); }
+  @media (max-width: 859px) { .place { grid-template-columns: minmax(0, 1fr); } .text { padding-inline: var(--gutter); padding-bottom: 44px; } iframe { min-height: 420px; } }
+</style>

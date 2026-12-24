@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Drip from '../components/Drip.astro';
+import Film from '../components/Film.astro';
+import Place from '../components/Place.astro';
+import Pic from '../components/Pic.astro';
+import { menu } from '../data/menu';
+
+const steps = [
+  { word: 'Dip', img: 'scene-5', line: 'Warm chocolate goes on last, right before it reaches you.', alt: 'Dark chocolate pouring onto a golden waffle'},
+  { word: 'Bite', img: 'scene-4', line: 'Crisp ridges outside, soft in the middle, straight off the iron.', alt: 'A golden waffle lifted from a steaming waffle iron' },
+  { word: 'Enjoy', img: 'scene-6', line: 'Add ice cream and strawberries. Sharing is up to you.', alt: 'A waffle with ice cream and strawberries held out on a plate' },
+];
+---
+<Base title="MKP's Waffle Cravings | Waffles in Khairatabad, Hyderabad" overlay>
+  <Hero />
+  <Drip />
+
+  <section class="waffle" aria-labelledby="menu-h">
+    <div class="head">
+      <h2 id="menu-h">Something sweet in every pocket</h2>
+      <a class="btn dark" href="/menu">Full menu</a>
+    </div>
+    <ul>
+      {menu.map((m) => (
+        <li>
+          <a href={`/menu#${m.id}`}>
+            <Pic name={m.id} alt="" sizes="(max-width: 759px) 50vw, 20vw" widths={[320, 540, 800]} />
+            <span><b>{m.name}</b><small>{m.line}</small></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="steps" aria-label="Dip, bite, enjoy">
+    {steps.map((s) => (
+      <div class="step">
+        <Pic name={s.img} alt={s.alt} />
+        <div><h2>{s.word}</h2><p>{s.line}</p></div>
+      </div>
+    ))}
+  </section>
+
+  <Film />
+  <Place heading="Down the Meeseva lane" />
+</Base>
+
+<style>
+  /* The menu is one big waffle: gold ridges, chocolate-filled pockets, bleeding off both sides. */
+  .waffle { position: relative; padding: clamp(150px, 21vw, 310px) 0 clamp(20px, 2vw, 32px); background: linear-gradient(#ffbf55, var(--gold) 40%, #e8932a); color: var(--cocoa); overflow: clip; }
+  .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; padding: 0 var(--gutter) clamp(32px, 4vw, 60px); }
+  .head h2 { max-width: 11em; }
+  ul { --ridge: clamp(12px, 1.7vw, 28px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--ridge); margin: 0 var(--ridge); padding: 0; list-style: none; }
+  li a { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: clamp(14px, 1.8vw, 28px); background: var(--cocoa); color: var(--cream); overflow: hidden; text-decoration: none;
+    box-shadow: 0 3px 0 var(--gold-hi), 0 -3px 0 var(--gold-lo), 0 0 0 6px rgb(187 108 18 / .28); }
+  li a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 14px 26px rgb(20 6 0 / .75), inset 0 -3px 10px rgb(20 6 0 / .5); pointer-events: none; }
+  li :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+  li :global(picture) { position: absolute; inset: 0; }
+  li a:hover :global(img), li a:focus-visible :global(img) { transform: scale(1.09); }
+  li a:focus-visible { outline: 4px solid var(--cocoa); outline-offset: 3px; border-radius: clamp(14px, 1.8vw, 28px); }
+  li span { position: absolute; inset: auto 0 0; padding: 60px clamp(12px, 1.5vw, 24px) clamp(14px, 1.5vw, 24px); background: linear-gradient(transparent, rgb(28 11 4 / .92) 62%); }
+  li b { display: block; font: 800 clamp(1.25rem, 1.75vw, 1.9rem)/1.05 var(--display); font-stretch: 78%; }
+  li small { display: grid; grid-template-rows: 0fr; font-size: .95rem; line-height: 1.4; max-height: 0; opacity: 0; transition: max-height .4s var(--ease), opacity .3s, margin .4s var(--ease); }
+  li a:hover small, li a:focus-visible small { max-height: 8em; opacity: 1; margin-top: 8px; }
+
+  .step { position: sticky; top: 0; display: grid; align-items: end; height: 100svh; min-height: 560px; overflow: clip; background: var(--cocoa); }
+  .step :global(picture), .step :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .step:nth-child(1) :global(img) { object-position: 55% 50%; }
+  .step:nth-child(2) :global(img) { object-position: 48% 50%; }
+  .step::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 8 3 / .88), transparent 58%); }
+  .step > div { position: relative; z-index: 1; display: flex; align-items: end; justify-content: space-between; gap: 32px; padding: 0 var(--gutter) clamp(36px, 5vw, 72px); }
+  .step h2 { font-size: clamp(6rem, 23vw, 23rem); line-height: .78; letter-spacing: -.035em; }
+  .step p { max-width: 24ch; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.35; font-weight: 550; }
+
+  @media (max-width: 759px) {
+    .waffle ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .step > div { flex-direction: column; align-items: start; gap: 22px; }
+    .step p { max-width: 30ch; }
+  }
+</style>

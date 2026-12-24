@@ -1,0 +1,47 @@
+---
+import Drip from './Drip.astro';
+/** Opening logo screen. Shows once per visit; skipped for reduced motion or when JavaScript is off. */
+---
+<div class="loader" aria-hidden="true">
+  <div class="logo">
+    <img class="ghost" src="/media/logo.webp" alt="" width="497" height="500" />
+    <img class="fill" src="/media/logo.webp" alt="" width="497" height="500" />
+  </div>
+  <div class="edge"><Drip /></div>
+</div>
+<script is:inline>
+  (function () {
+    var root = document.documentElement, el = document.querySelector('.loader');
+    var seen = false;
+    try { seen = sessionStorage.getItem('intro') === '1'; sessionStorage.setItem('intro', '1'); } catch (e) {}
+    if (seen || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); return; }
+    root.classList.add('intro');
+    var gone = false;
+    function leave() {
+      if (gone) return; gone = true;
+      el.classList.add('leave');
+      setTimeout(function () { el.remove(); root.classList.remove('intro'); }, 1000);
+    }
+    var ready = new Promise(function (r) { document.readyState === 'complete' ? r() : addEventListener('load', r); });
+    var shown = new Promise(function (r) { setTimeout(r, 2100); });
+    Promise.all([ready, shown]).then(leave);
+    setTimeout(leave, 4000); // never hold visitors up on a slow connection
+    el.addEventListener('click', leave);
+    addEventListener('keydown', leave, { once: true });
+  })();
+</script>
+<style>
+  .loader { display: none; position: fixed; z-index: 100; inset: 0; place-items: center; background: var(--cocoa); }
+  :global(html.intro) .loader { display: grid; }
+  :global(html.intro) { overflow: hidden; }
+  .logo { position: relative; width: min(64vw, 46vh, 400px); animation: settle 2.1s var(--ease) both; }
+  .logo img { width: 100%; }
+  .ghost { filter: grayscale(1) brightness(.5); opacity: .45; }
+  .fill { position: absolute; inset: 0; animation: fill 1.6s .2s cubic-bezier(.6, 0, .25, 1) both; }
+  .edge { position: absolute; top: 100%; left: 0; right: 0; }
+  .edge :global(svg) { animation: none; }
+  .leave { animation: lift .95s cubic-bezier(.7, 0, .2, 1) forwards; }
+  @keyframes fill { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+  @keyframes settle { from { opacity: 0; transform: scale(.88); } 20% { opacity: 1; } to { transform: none; } }
+  @keyframes lift { to { transform: translateY(calc(-100% - 240px)); } }
+</style>

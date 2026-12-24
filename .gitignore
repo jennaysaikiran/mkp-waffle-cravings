@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+tools/source/proof-*
+tools/source/wall.jpg
+# Test images whose licence does not allow commercial use
+tools/source/scene-pour.png
+tools/source/scene-choc.png
+tools/source/item-stick.png
+# Internal planning notes
+website-brief.md
+.claude/

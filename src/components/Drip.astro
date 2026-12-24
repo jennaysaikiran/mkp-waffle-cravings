@@ -1,0 +1,21 @@
+---
+/** Chocolate running down from the section above, as on the logo. */
+const { color = 'var(--cocoa)' } = Astro.props;
+---
+<div class="drip" style={`color:${color}`} aria-hidden="true">
+  <svg viewBox="0 0 1440 220" preserveAspectRatio="none">
+    <path fill="currentColor" d="M0 0H1440V52C1412 50 1404 62 1402 92C1400 122 1362 124 1358 92C1355 60 1338 46 1306 48C1270 50 1262 74 1260 134C1258 176 1210 178 1207 134C1204 82 1190 54 1150 52C1102 50 1096 66 1093 84C1088 110 1050 110 1046 82C1042 58 1016 46 976 48C928 50 922 86 920 160C918 212 862 212 860 160C858 96 846 58 802 54C760 50 752 62 748 104C744 142 700 142 697 102C694 66 672 50 628 50C584 50 574 60 570 78C564 104 528 102 524 76C520 54 494 48 456 50C416 52 410 84 408 142C406 188 354 188 352 142C350 84 334 54 292 52C250 50 244 64 240 96C236 130 194 130 191 96C188 66 168 50 128 52C92 54 86 66 83 80C78 100 48 98 44 78C40 60 24 52 0 54Z" />
+    <g fill="none" stroke="#fff3dc" stroke-opacity=".34" stroke-width="5" stroke-linecap="round"><path d="M874 108V160" /><path d="M365 96V142" /><path d="M1220 94V134" /><path d="M710 78V102" /></g>
+  </svg>
+</div>
+<style>
+  .drip { position: relative; z-index: 2; height: 0; pointer-events: none; }
+  svg { display: block; width: 100%; height: clamp(90px, 15vw, 220px); position: relative; top: -2px; transform-origin: top; overflow: visible; }
+  @media (max-width: 700px) { svg { width: 200%; } .drip { overflow-x: clip; overflow-y: visible; } }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      svg { animation: run linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    }
+  }
+  @keyframes run { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+</style>

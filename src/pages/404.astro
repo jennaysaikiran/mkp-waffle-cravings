@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Page not found | MKP's Waffle Cravings">
+  <section>
+    <h1>Someone ate this page</h1>
+    <p>The link is broken or the page has moved. The waffles are still here.</p>
+    <div class="row"><a class="btn" href="/menu">See the menu</a><a class="btn quiet" href="/">Back to home</a></div>
+  </section>
+</Base>
+<style>
+  section { display: grid; align-content: center; gap: 26px; min-height: 90svh; padding: 160px var(--gutter) 80px; }
+  h1 { font-size: clamp(3.2rem, 10vw, 9rem); line-height: .9; }
+</style>

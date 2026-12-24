@@ -1,0 +1,1 @@
+{ "name": "MKP's Waffle Cravings", "short_name": "MKP's Waffles", "start_url": "/", "display": "browser", "background_color": "#2b140b", "theme_color": "#2b140b", "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }] }

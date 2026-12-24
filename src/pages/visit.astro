@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import Place from '../components/Place.astro';
+import Pic from '../components/Pic.astro';
+---
+<Base title="Visit us | MKP's Waffle Cravings" description="Find MKP's Waffle Cravings at Renuka Apartment, Meeseva Lane, Anand Nagar Colony, Khairatabad, Hyderabad 500004, near the HDFC Bank ATM.">
+  <div class="pad"><Place heading="Visit us" level={1} /></div>
+  <section class="last">
+    <Pic name="scene-5" alt="Dark chocolate pouring onto a golden waffle" />
+    <div><h2>Follow the smell of chocolate</h2><a class="btn" href="/menu">See the menu</a></div>
+  </section>
+</Base>
+<style>
+  .pad { padding-top: 84px; background: var(--cocoa); }
+  .last { position: relative; display: grid; align-items: end; min-height: 78svh; overflow: clip; }
+  .last :global(picture), .last :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .last::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 9 4 / .92), transparent 65%); }
+  .last > div { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; padding: 40px var(--gutter) clamp(40px, 5vw, 72px); }
+</style>

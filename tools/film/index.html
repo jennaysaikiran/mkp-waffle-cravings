@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8"><title>Film renderer</title>
+<style>
+@font-face{font-family:RS;src:url(/font/roboto-serif);font-weight:100 900;font-stretch:50% 150%}
+body{margin:0;background:#111;color:#ddd;font:14px sans-serif}canvas{max-width:100vw;max-height:90vh;display:block}</style>
+<canvas id="out"></canvas><p id="log">ready</p>
+<script>
+const FPS = 30;
+const VARIANTS = {
+  hero:   { w: 1920, h: 1080, cut: 'hero' },
+  mobile: { w: 720,  h: 1280, cut: 'hero' },
+  film:   { w: 1920, h: 1080, cut: 'film' },
+};
+// f: focus point, px: horizontal framing for portrait, flow: pouring stream [x,y0,y1,width,speed], steam: [x,y,radius,amount]
+const S = {
+  store:   { img: 'scene-1', f: [.503, .60], px: .503, s: [1.04, 3.3], ease: 'in',  steam: [.5, .95, .5, .10] },
+  walk:    { img: 'scene-2', f: [.502, .403], px: .503, tunnel: [0, .56], s: [1.03, 1.3], ease: 'soft', steam: [.5, .5, .4, .05] },
+  pour:    { img: 'scene-3', f: [.46, .62], px: .455, s: [1.05, 1.24], flow: [.452, .30, .67, .035, 1.6], pool: [.485, .72, .13], steam: [.45, .45, .28, .34] },
+  lift:    { img: 'scene-4', f: [.487, .50], px: .47, s: [1.22, 1.06], pan: [0, .035], steam: [.42, .30, .34, .5] },
+  choc:    { img: 'scene-5', f: [.53, .52], px: .50, s: [1.05, 1.26], flow: [.535, 0, .50, .075, 1.1], pool: [.55, .53, .2], steam: [.66, .2, .3, .14] },
+  serve:   { img: 'scene-6', f: [.5, .62], px: .5, s: [1.04, 1.22], steam: [.5, .35, .3, .2] },
+  row1:    { img: 'wall', row: 0 }, row2: { img: 'wall', row: 1 },
+  end:     { card: true },
+};
+const CUTS = {
+  hero: { loop: true, x: .55, list: [['store', 4.4], ['walk', 4.6], ['pour', 3.2], ['lift', 3.2], ['choc', 3.3], ['serve', 3.6]] },
+  film: { loop: false, x: .55, list: [['store', 5], ['walk', 5.2], ['pour', 4], ['lift', 4], ['choc', 4.2], ['row1', 5], ['row2', 5], ['serve', 4.2], ['end', 5]],
+    text: { walk: 'Come on in', pour: 'Pressed fresh on the iron', lift: 'Crisp and golden', choc: 'Dip', row1: 'Bite', serve: 'Enjoy' } },
+};
+const FS = `precision highp float;
+uniform sampler2D A,B; uniform vec2 R; uniform float T,M,seed;
+uniform vec4 fA,fB;            // focus.xy, scale, blur
+uniform vec4 gA,gB;            // offset.xy, tunnel k, portrait x
+uniform vec4 flA,flB; uniform vec4 fmA,fmB; // flow x,y0,y1,w | speed,poolx,pooly,poolr
+uniform vec4 stA,stB; uniform vec2 aA,aB; varying vec2 v;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(17.,9.);a*=.5;}return s;}
+// screen uv (0..1, y down) to image uv, covering the frame
+vec2 cover(vec2 uv,vec2 img,float px){float ra=R.x/R.y,ri=img.x/img.y;vec2 s=ra<ri?vec2(ra/ri,1.):vec2(1.,ri/ra);
+  vec2 c=vec2(clamp(px,s.x*.5,1.-s.x*.5),.5);return c+(uv-.5)*s;}
+vec3 shot(sampler2D t,vec2 uv,vec4 f,vec4 g,vec4 fl,vec4 fm,vec4 st,vec2 img){
+  vec2 p=cover(uv,img,g.w); float ar=img.x/img.y; vec2 d=(p-f.xy)*vec2(ar,1.);
+  d/=f.z; if(g.z>0.){vec2 c=abs(d)/vec2(.119,.152);float r=pow(pow(c.x,10.)+pow(c.y,10.)+1e-9,.1);d*=r<1./(1.-g.z)?1.-g.z:1./(1.+g.z*r);} // corridor: doorway is a flat end wall, everything outside it is floor, walls and ceiling
+  vec2 q=f.xy+d/vec2(ar,1.)+g.xy;
+  if(fl.w>0.){float m=exp(-pow((q.x-fl.x)/fl.w,2.)*1.2)*smoothstep(fl.y-.03,fl.y+.06,q.y)*(1.-smoothstep(fl.z-.05,fl.z+.02,q.y));
+    vec2 w=vec2(n(vec2(q.x*70.,q.y*9.-T*fm.x*4.))-.5,n(vec2(q.x*50.+9.,q.y*7.-T*fm.x*4.))-.5);q+=w*m*vec2(.006,.022);
+    vec2 e=(q-fm.yz)*vec2(1.,2.4);float rr=length(e)/fm.w;float pm=smoothstep(1.,.25,rr);q+=normalize(e+1e-4)*sin(rr*16.-T*7.)*pm*.0022;}
+  q=clamp(q,.001,.999); vec3 c=vec3(0.);
+  if(f.w>.001){float j=h(uv*R+seed);for(int i=0;i<14;i++){float a=(float(i)+j)/14.;c+=texture2D(t,clamp(f.xy+(q-f.xy)*(1.-a*f.w),.001,.999)).rgb;}c/=14.;}
+  else c=texture2D(t,q).rgb;
+  if(st.w>0.){vec2 z=(q-st.xy)*vec2(ar,1.);vec2 sp=vec2(q.x*3.4*ar,q.y*2.6+T*.42);float a=fbm(sp+1.4*fbm(sp*1.3+vec2(T*.10,T*.2)));
+    a=smoothstep(.42,.95,a)*smoothstep(1.,.1,length(z)/st.z);c+=vec3(1.,.80,.58)*a*st.w*(1.-c);}
+  return c;}
+void main(){vec2 uv=vec2(v.x,1.-v.y);
+  vec3 a=shot(A,uv,fA,gA,flA,fmA,stA,aA); if(M>0.){vec3 b=shot(B,uv,fB,gB,flB,fmB,stB,aB);float m=smoothstep(0.,1.,M);a=mix(a,b,m)+vec3(.9,.55,.25)*.10*sin(m*3.14159);}
+  // floating dust, lit amber
+  vec2 pr=uv*vec2(R.x/R.y,1.);for(int i=0;i<3;i++){float z=5.+float(i)*4.;vec2 g=pr*z+vec2(sin(T*.25+float(i))*.4,T*(.10+.05*float(i)))+float(i)*31.;vec2 id=floor(g);float r=h(id);if(r>.82){vec2 o=vec2(h(id+3.),h(id+7.))*.6+.2;float e=length(fract(g)-o);a+=vec3(1.,.66,.3)*smoothstep(.055,.0,e)*.30*(.5+.5*sin(T*1.5+r*40.));}}
+  float vg=smoothstep(1.25,.35,length((uv-.5)*vec2(1.15,1.)));a*=mix(.62,1.,vg);
+  a=pow(a,vec3(1.03,1.,1.02));a+=(h(uv*R+seed*7.)-.5)*.022;gl_FragColor=vec4(a,1.);}`;
+let gl, prog, out, ctx, glc, tex = {}, logo, U = {};
+const load = (u) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; });
+async function init(name) {
+  const V = VARIANTS[name]; glc = document.createElement('canvas'); glc.width = V.w; glc.height = V.h;
+  out = document.getElementById('out'); out.width = V.w; out.height = V.h; ctx = out.getContext('2d');
+  gl = glc.getContext('webgl', { preserveDrawingBuffer: true });
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0,1);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
+  const need = new Set(CUTS[V.cut].list.map(([k]) => S[k].img).filter(Boolean));
+  for (const k of need) { const i = await load('/src/' + k + '.jpg'); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i);
+    for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    tex[k] = { t, a: [i.width, i.height] }; }
+  logo = await load('/logo.png'); await document.fonts.load('800 60px RS');
+}
+const u = (n) => U[n] ??= gl.getUniformLocation(prog, n);
+const E = { in: (p) => p * p * (1.6 - .6 * p), soft: (p) => p * (1 + .25 * p) / 1.25, lin: (p) => p };
+function set(L, key, p, T, unit) {
+  const s = S[key]; if (s.card) return;
+  const q = E[s.ease || 'lin'](Math.min(1, Math.max(0, p))); const lerp = (a) => a[0] + (a[1] - a[0]) * q;
+  const x = tex[s.img]; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(u(L), unit); gl.uniform2f(u('a' + L), ...(s.img === 'wall' ? [x.a[0], x.a[0] * 9 / 16] : x.a));
+  const sw = [Math.sin(T * .9) * .0022, Math.cos(T * .7) * .0025];
+  const blur = Math.max(0, (p - .88) / .12) ** 2 * (s.ease ? .35 : .10) + Math.max(0, (.08 - p) / .08) ** 2 * .10;
+  if (s.img === 'wall') { // pan along one row of dishes: the texture is 5 x 2 squares
+    const e = q * q * (3 - 2 * q), half = .5 * (16 / 9) / 5, cx = half + (1 - 2 * half) * (s.row ? 1 - e : e);
+    gl.uniform4f(u('f' + L), cx, .25 + .5 * s.row, 1, 0); wall[L] = { cx, cy: .25 + .5 * s.row };
+  } else gl.uniform4f(u('f' + L), s.f[0], s.f[1], lerp(s.s || [1.04, 1.04]), blur);
+  const pan = s.pan ? s.pan.map((v) => v * (q - .5)) : [0, 0];
+  gl.uniform4f(u('g' + L), sw[0] + pan[0], sw[1] + pan[1], s.tunnel ? lerp(s.tunnel) : 0, s.px ?? .5);
+  gl.uniform4f(u('fl' + L), ...(s.flow ? s.flow.slice(0, 4) : [0, 0, 0, 0])); gl.uniform4f(u('fm' + L), s.flow?.[4] || 0, ...(s.pool || [0, 0, 1]));
+  gl.uniform4f(u('st' + L), ...(s.steam || [0, 0, 1, 0]));
+}
+const wall = {};
+function drawWall(row, p, alpha) { // dishes are drawn in 2D: sharper, and squares stay square
+  const V = out, im = wallImg, e0 = Math.min(1, Math.max(0, p)), e = e0 * e0 * (3 - 2 * e0), sq = im.height / 2, vw = sq * V.width / V.height;
+  const x = (im.width - vw) * (row ? 1 - e : e); ctx.globalAlpha = alpha; ctx.drawImage(im, x, row * sq, vw, sq, 0, 0, V.width, V.height); ctx.globalAlpha = 1;
+}
+let wallImg;
+function layout(cut) { const C = CUTS[cut]; let t = 0; const a = C.list.map(([k, d]) => { const o = { k, t0: t, d }; t += d - C.x; return o; }); return { a, total: C.loop ? t : t + C.x, C }; }
+function frame(name, i) {
+  const { a, total, C } = layout(VARIANTS[name].cut), T = i / FPS, W = out.width, H = out.height;
+  let act = a.filter((s) => T >= s.t0 && T < s.t0 + s.d).map((s) => ({ ...s, p: (T - s.t0) / s.d }));
+  if (C.loop && T < C.x) { const l = a[a.length - 1]; act.unshift({ ...l, p: (T + total - l.t0) / l.d }); }
+  const [A, B] = act; const M = B ? (C.loop && T < C.x ? T : T - B.t0) / C.x : 0;
+  const isGL = (s) => s && !S[s.k].card && S[s.k].img !== 'wall';
+  const g = act.filter(isGL);
+  ctx.fillStyle = '#1e1e1e'; ctx.fillRect(0, 0, W, H);
+  const sm = (x) => x * x * (3 - 2 * x);
+  if (g.length) {
+    gl.viewport(0, 0, W, H); gl.uniform2f(u('R'), W, H); gl.uniform1f(u('T'), T); gl.uniform1f(u('seed'), (i * 13) % 97);
+    set('A', g[0].k, g[0].p, T, 0); if (g[1]) set('B', g[1].k, g[1].p, T, 1); else gl.uniform1i(u('B'), 0);
+    gl.uniform1f(u('M'), g[1] ? M : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const paint = (s, al) => { if (isGL(s)) { ctx.globalAlpha = al; ctx.drawImage(glc, 0, 0); ctx.globalAlpha = 1; } else if (S[s.k].card) card(s.p * s.d, al); else drawWall(S[s.k].row, s.p, al); };
+  if (g.length === 2) ctx.drawImage(glc, 0, 0); else { paint(A, 1); if (B) paint(B, sm(M)); }
+  if (C.text) for (const s of act) { const t = C.text[s.k]; if (!t) continue; const l = s.p * s.d, al = Math.min(1, Math.max(0, (l - .7) / .5)) * Math.min(1, Math.max(0, (s.d - .7 - l) / .4)); if (al <= 0) continue;
+    const gr = ctx.createLinearGradient(0, H * .6, 0, H); gr.addColorStop(0, 'rgba(20,10,5,0)'); gr.addColorStop(1, 'rgba(20,10,5,.8)'); ctx.globalAlpha = al; ctx.fillStyle = gr; ctx.fillRect(0, H * .6, W, H * .4);
+    ctx.fillStyle = '#fff3dc'; ctx.font = '800 92px RS'; ctx.fontStretch = 'condensed'; ctx.textAlign = 'left'; ctx.fillText(t, 110, H - 110 + (1 - al) * 18); ctx.globalAlpha = 1; }
+  if (!C.loop && T < .8) { ctx.fillStyle = `rgba(0,0,0,${1 - T / .8})`; ctx.fillRect(0, 0, W, H); }
+}
+function card(t, al) {
+  const W = out.width, H = out.height; ctx.globalAlpha = al; ctx.fillStyle = '#1e1e1e'; ctx.fillRect(0, 0, W, H);
+  const k = 1 - Math.pow(1 - Math.min(1, t / 1.1), 3), s = 560 * (.9 + .1 * k); ctx.drawImage(logo, W / 2 - s / 2, 170, s, s * logo.height / logo.width);
+  ctx.globalAlpha = al * Math.min(1, Math.max(0, (t - .8) / .6)); ctx.fillStyle = '#fff3dc'; ctx.textAlign = 'center'; ctx.fontStretch = 'normal'; ctx.font = '600 44px RS'; ctx.fillText('Anand Nagar Colony, Khairatabad, Hyderabad', W / 2, 850); ctx.globalAlpha = 1;
+}
+async function prep(name) { await init(name); if (VARIANTS[name].cut === 'film') wallImg = await load('/src/wall.jpg'); const n = Math.round(layout(VARIANTS[name].cut).total * FPS); return n; }
+async function render(name, step = 1) {
+  const n = await prep(name), t0 = performance.now(), log = document.getElementById('log');
+  await fetch(`/start?name=${name}&fps=${FPS}`, { method: 'POST' });
+  let queue = Promise.resolve();
+  for (let i = 0; i < n; i += step) { frame(name, i); const b = await new Promise((r) => out.toBlob(r, 'image/jpeg', .95)); await queue; queue = fetch(`/frame?name=${name}`, { method: 'POST', body: b }); if (i % 30 === 0) log.textContent = `${name} ${i}/${n}`; }
+  await queue; const r = await (await fetch(`/end?name=${name}`, { method: 'POST' })).text(); log.textContent = 'DONE ' + r + ' ' + ((performance.now() - t0) / 1000).toFixed(0) + 's'; return log.textContent;
+}
+// Contact sheet, for checking the edit without rendering it
+async function sheet(name, count = 20, cols = 5) { const n = await prep(name), W = 320, H = Math.round(320 * out.height / out.width); const c = document.createElement('canvas'); c.width = cols * W; c.height = Math.ceil(count / cols) * H; const x = c.getContext('2d');
+  for (let k = 0; k < count; k++) { const i = Math.floor((k + .5) * n / count); frame(name, i); x.drawImage(out, (k % cols) * W, Math.floor(k / cols) * H, W, H); x.fillStyle = '#ff0'; x.font = '14px sans-serif'; x.fillText((i / FPS).toFixed(1) + 's', (k % cols) * W + 6, Math.floor(k / cols) * H + 16); }
+  c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;max-height:none'; document.body.appendChild(c); return n; }
+const auto = new URLSearchParams(location.search).get('render'); if (auto) render(auto).catch((e) => document.getElementById('log').textContent = 'ERR ' + e.message);
+</script>
