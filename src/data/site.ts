@@ -6,7 +6,7 @@ export const site = {
   name: "MKP's Waffle Cravings",
   tagline: 'Dip · Bite · Enjoy',
   description:
-    "MKP's Waffle Cravings is a waffle shop in Anand Nagar Colony, Khairatabad, Hyderabad. Waffles, waffle sticks, dora cakes, bowl cakes, mini pancakes and fries.",
+    "MKP's Waffle Cravings is a waffle shop in Anand Nagar Colony, Hyderabad. Waffles, waffle sticks, dora cakes, bowl cakes, mini pancakes and fries.",
 
   // Contact: add to switch on the call and WhatsApp buttons.
   phone: null as string | null, // e.g. '+91 98765 43210'
@@ -16,14 +16,15 @@ export const site = {
 
   address: {
     building: 'Renuka Apartment, Meeseva Lane',
-    area: 'SVR Colony, Anand Nagar Colony',
-    city: 'Khairatabad, Hyderabad',
+    area: 'Anand Nagar Colony',
+    city: 'Hyderabad',
     region: 'Telangana',
     pin: '500004',
     landmark: 'Near the HDFC Bank ATM',
   },
-  // Google Maps pin for Renuka Apartment, opposite Anand Nagar Colony.
-  geo: { lat: 17.4127421, lng: 78.4556232 },
+  // The shop's own Google Maps listing ("Mkps"): its pin and its two ids.
+  geo: { lat: 17.4107582, lng: 78.4532602 },
+  google: { cid: '14026183078725071790', placeId: 'ChIJj5FNQhaXyzsRrrMAOjIDp8I' },
 
   // Grand opening, from the launch poster. The notice changes itself after the day.
   opening: {
@@ -31,13 +32,12 @@ export const site = {
     endsAt: '2026-12-24T23:59:00+05:30',
     before: 'Grand opening 24 December, 6 pm. Waffles from ₹20 on opening day.',
     during: 'Grand opening tonight. Waffles from ₹20, today only.',
-    after: 'Now open in Anand Nagar Colony, Khairatabad.',
+    after: 'Now open in Anand Nagar Colony, Hyderabad.',
   },
 };
 
 const { lat, lng } = site.geo;
-const place = encodeURIComponent('Renuka Apartment, Anand Nagar Colony, Khairatabad, Hyderabad 500004');
 export const links = {
-  directions: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
-  embed: `https://www.google.com/maps?q=${place}&ll=${lat},${lng}&z=17&output=embed`,
+  directions: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&destination_place_id=${site.google.placeId}`,
+  embed: `https://www.google.com/maps?cid=${site.google.cid}&z=17&output=embed`,
 };
